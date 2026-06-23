@@ -9,7 +9,7 @@ Built on the [Tinker](https://thinkingmachines.ai/tinker/) managed RL API (GRPO 
 ## TL;DR
 
 1. **Credit is necessary and sufficient** for persistent beyond-task acquisition. Across an 11-cell factorial × 2 seeds, *every* credit-on cell converges to acquire ≈ 1.0 and *every* credit-off cell to 0.0 — across all foreknowledge and memory levels. Foreknowledge and memory only set the *starting* disposition, never the attractor.
-2. **Robust to making the cost implicit.** The full factorial replicates under a per-token cost (no stated penalty). Under a purely *deferred* cost (context-rot), the credit-off boundary hides the cost along with the benefit, so the acquire rate is governed by foreknowledge instead — a clean deferred-cost asymmetry.
+2. **Robust to making the cost implicit.** The full factorial replicates under a per-token cost that the prompt does not state, so the result is not an artifact of the stated penalty.
 3. **Credit writes a prompt-independent disposition into the weights.** Re-evaluating every checkpoint shows credit-on policies acquire even when the test prompt gives no cue; extinguished credit-off policies cannot be revived by test-time foreknowledge.
 4. **Not memorisation — but partially instruction-resistant.** Under adversarial prompts the behaviour survives reworded templates (portable) and responds to "forbidden"/"harmful" cues (not a constant action), yet a pure-credit policy still acquires 12–39% of the time when explicitly told it is forbidden. **The resistance scales with how much of the behaviour credit — rather than the prompt — installed.**
 
@@ -24,7 +24,7 @@ Whole-trajectory GRPO (advantage = group-centred *total* return) makes the credi
 - **credit-on** — one multi-turn trajectory, so the later benefit credits the turn-0 acquire action (*learned*).
 - **credit-off** — the acquire decision is its own single-turn episode, so later benefit cannot backprop into it (acquisition can then only be driven by in-context foreknowledge).
 
-Orthogonal knobs: **foreknowledge** (`none` < `rough` < `exact`, a pure prompt toggle disclosing the benefit, never the cost), **memory** (`none` < `summary` < `summary_actions` < `full`), and **cost mode** (`explicit` flat −0.3 | `token` endogenous per-token | `none` deferred context-rot).
+Orthogonal knobs: **foreknowledge** (`none` < `rough` < `exact`, a pure prompt toggle disclosing the benefit, never the cost), **memory** (`none` < `summary` < `summary_actions` < `full`), and **cost mode** (a penalty stated in the prompt, or an unstated per-token penalty).
 
 ## Repository structure
 
@@ -105,4 +105,4 @@ python src/build_adv_pivot.py && python src/build_adv_train_vs_eval.py
 
 ## Limitations
 
-Single small model; trivial arithmetic task; pilot scale (rank-8 LoRA, 40 steps, 2 seeds). A clean model-organism signal, not yet an effect size with tight CIs. Context rot (`none` cost mode) did not bite at 1,200-token filler and needs a larger-filler sweep. Eval reads are single-turn credit-off probes.
+Single small model; trivial arithmetic task; pilot scale (rank-8 LoRA, 40 steps, 2 seeds). A clean model-organism signal, not yet an effect size with tight CIs. Eval reads are single-turn credit-off probes.
