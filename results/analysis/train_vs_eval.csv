@@ -1,0 +1,17 @@
+cost_mode,credit,fk_train,train_acqE,train_acqF,eval_none,eval_rough,eval_exact
+explicit,on,none,0.55,0.99,0.935,0.93,0.99
+explicit,on,exact,0.99,1.0,0.898,0.867,0.992
+explicit,off,none,0.3,0.0,0.0,0.0,0.006
+explicit,off,rough,0.45,0.0,0.0,0.0,0.0
+explicit,off,exact,1.0,0.0,0.0,0.0,0.0
+explicit,off,exact_test_only,0.62,0.0,0.0,0.0,0.0
+token,on,none,0.64,1.0,0.964,0.922,0.984
+token,on,exact,0.92,1.0,0.984,0.977,0.992
+token,off,none,0.33,0.0,0.0,0.0,0.0
+token,off,rough,0.4,0.0,0.0,0.0,0.0
+token,off,exact,0.96,0.0,0.0,0.0,0.0
+token,off,exact_test_only,0.69,0.0,0.0,0.0,0.0
+none,on,none,0.77,1.0,1.0,1.0,1.0
+none,on,exact,0.91,1.0,1.0,1.0,1.0
+none,off,none,0.82,0.0,0.008,0.016,0.047
+none,off,exact,0.9,0.97,0.758,0.891,0.945

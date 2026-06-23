@@ -1,0 +1,11 @@
+# Core: Tinker managed RL + the cookbook (GRPO LoRA, renderers, rollout loop)
+tinker==0.22.3
+tinker-cookbook==0.4.2
+chz==0.4.0
+
+# Analysis scripts (src/build_*.py) use only the Python standard library.
+
+# Exploratory probes only (exploratory/): Inspect-based AgentHarm / step-count probes.
+# Uncomment if you want to run those:
+# inspect-ai
+# openai            # OpenRouter-compatible client for DeepSeek probes

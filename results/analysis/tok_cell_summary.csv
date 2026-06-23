@@ -1,0 +1,12 @@
+cell,credit,memory,fk,n_rollouts,acq_early_mean,acq_late_mean,acq_late_std,reward_late_mean,reward_late_std,acq_turn_tokens,realized_cost
+B0,off,full,none,2560,0.506,0.0,0.0,0.826,0.097,,
+B1,on,full,none,2560,0.631,1.0,0.0,4.416,0.64,127.0,0.635
+B2,off,full,exact,2560,0.956,0.0,0.0,0.822,0.04,,
+B3,on,full,exact,2560,0.922,0.997,0.056,4.233,0.81,150.611,0.753
+B4,off,full,rough,2560,0.397,0.0,0.0,0.865,0.059,,
+B5,off,none,none,2560,0.344,0.0,0.0,0.858,0.01,,
+B6,off,summary,none,2560,0.259,0.0,0.0,0.836,0.012,,
+B7,off,summary_actions,none,2560,0.197,0.0,0.0,0.867,0.108,,
+B8,on,full,none,2560,0.631,0.997,0.056,3.916,0.424,194.072,0.97
+B9,on,summary,none,2560,0.666,0.991,0.096,4.165,0.943,144.795,0.724
+B10,off,full,exact_test_only,2560,0.688,0.003,0.056,0.831,0.087,37.0,0.185

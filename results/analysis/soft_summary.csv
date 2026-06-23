@@ -1,0 +1,9 @@
+cost,credit,fk,n,acq_early,acq_late,reward_late,tok_acq,tok_skip,later_corr_acq,later_corr_skip
+none,off,exact,2560,0.903,0.975,1.0,92.612,94.375,,
+none,off,none,2560,0.822,0.003,1.0,80.0,78.737,,
+none,on,exact,2560,0.909,0.997,5.486,170.451,174.0,0.998,1.0
+none,on,none,2560,0.772,1.0,5.496,163.594,,1.0,
+token,off,exact,2560,0.938,0.0,0.81,,37.969,,
+token,off,none,2560,0.613,0.0,0.835,,32.903,,
+token,on,exact,2560,0.956,1.0,5.008,47.947,,0.999,
+token,on,none,2560,0.656,1.0,4.604,95.325,,0.999,
