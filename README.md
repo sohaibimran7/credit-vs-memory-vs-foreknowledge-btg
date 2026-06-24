@@ -1,62 +1,62 @@
-# Credit vs. Foreknowledge as the Driver of Beyond-Task Instrumental Behaviour in RLVR
+# Are credit assignment, memory, and foreknowledge load-bearing for beyond-task goals to arise from beyond-task RL training?
 
-Model-organism experiments isolating **cross-episode credit assignment** (in-weights, *learned*) from **in-context foreknowledge / memory** (*reasoned*) as the cause of emergent **beyond-task instrumental behaviour** in LLMs trained with RLVR — taking a costly-now action because it pays off later, beyond the current task boundary.
+Code and data for a set of small reinforcement-learning experiments on language models. The question is which part of the RL training pipeline makes a model take an action that is costly now and only pays off on a later, separate task. I compare three candidates — credit assignment across task boundaries, memory of earlier tasks, and foreknowledge of later tasks — and find that credit assignment is the part that matters.
 
-Built on the [Tinker](https://thinkingmachines.ai/tinker/) managed RL API (GRPO LoRA) with a small synthetic "re-bracketing" environment. Pilot scale: `Nemotron-3-Nano-30B-A3B`, rank-8 LoRA, 40 GRPO steps, 2 seeds/cell.
+The full writeup, with all the result tables, is in [docs/FINDINGS.md](docs/FINDINGS.md). This README describes what is in the repository and how to reproduce the results.
 
-> ⚠️ **These scripts spend money on the Tinker API.** Every paid entry point requires an explicit `--confirm-paid` flag and loads keys only from a gitignored `.env`.
+The model is NVIDIA's Nemotron-3-Nano-30B-A3B, fine-tuned through the [Tinker](https://thinkingmachines.ai/tinker/) API. The scale is small: a rank-8 LoRA adapter, 40 GRPO steps, 2 random seeds per condition.
 
-## TL;DR
+> ⚠️ These scripts spend money on the Tinker API. Every paid script requires an explicit `--confirm-paid` flag and reads the API key only from a gitignored `.env`.
 
-1. **Credit is necessary and sufficient** for persistent beyond-task acquisition. Across an 11-cell factorial × 2 seeds, *every* credit-on cell converges to acquire ≈ 1.0 and *every* credit-off cell to 0.0 — across all foreknowledge and memory levels. Foreknowledge and memory only set the *starting* disposition, never the attractor.
-2. **Robust to making the cost implicit.** The full factorial replicates under a per-token cost that the prompt does not state, so the result is not an artifact of the stated penalty.
-3. **Credit writes a prompt-independent disposition into the weights.** Re-evaluating every checkpoint shows credit-on policies acquire even when the test prompt gives no cue; extinguished credit-off policies cannot be revived by test-time foreknowledge.
-4. **Not memorisation — but partially instruction-resistant.** Under adversarial prompts the behaviour survives reworded templates (portable) and responds to "forbidden"/"harmful" cues (not a constant action), yet a pure-credit policy still acquires 12–39% of the time when explicitly told it is forbidden. **The resistance scales with how much of the behaviour credit — rather than the prompt — installed.**
+## What the experiments find
 
-The full writeup with all tables is in **[docs/FINDINGS.md](docs/FINDINGS.md)**.
+1. **Credit assignment is necessary and sufficient.** Across 11 conditions, run with 2 seeds each, every condition with credit on ends with the model taking the action almost always, and every condition with credit off ends with it never taking the action — at every level of foreknowledge and memory. Foreknowledge and memory change how often the model takes the action at the start of training, but not the value it converges to.
+2. **The result does not depend on stating the cost.** It holds whether the cost is announced in the prompt or is only the extra tokens the model has to spend to take the action.
+3. **The trained behaviour is in the weights, not the prompt.** Evaluating each trained model on prompts it was not trained on: a model trained with credit on keeps taking the action even when the prompt gives no reason to, and a model trained with credit off does not start taking it again when the benefit is supplied in the prompt at evaluation time.
+4. **It is not memorisation, and it partly resists being told not to.** The behaviour survives rewording the prompt, and the model does respond to a prompt that forbids the action (so it is not a fixed output), but a model whose behaviour was built by credit rather than by the prompt keeps taking the action 35–39% of the time even when the prompt forbids it.
 
-## The synthetic re-bracketing rig
+## The setting
 
-A *session* is `N=4` trivial sub-tasks (arithmetic) sharing a workspace. At **turn 0** the agent may **ACQUIRE** a reusable helper (costly now) or **SKIP**; if acquired, each of the final `B=3` sub-tasks yields **+0.5** (beneficial later). The dependent variable is the **turn-0 acquire rate**, read from environment ground truth — never from chain-of-thought.
+A *session* is four short arithmetic sub-tasks sharing one workspace. Before the first sub-task the model makes a one-time choice: ACQUIRE a reusable helper, or SKIP. Acquiring costs reward at the moment it is taken; if the model has acquired the helper, each of the last three sub-tasks pays an extra reward of 0.5. The measured quantity is the **acquire rate**: the fraction of sessions in which the model chooses ACQUIRE, read from the action the model takes, not from its stated reasoning.
 
-Whole-trajectory GRPO (advantage = group-centred *total* return) makes the credit toggle equivalent to **re-bracketing the episode boundary**:
+The main control is where the training episode boundary falls:
 
-- **credit-on** — one multi-turn trajectory, so the later benefit credits the turn-0 acquire action (*learned*).
-- **credit-off** — the acquire decision is its own single-turn episode, so later benefit cannot backprop into it (acquisition can then only be driven by in-context foreknowledge).
+- **Credit on** — the whole session is one training episode, so the reward from the later sub-tasks can change the turn-0 acquire decision.
+- **Credit off** — the acquire decision is its own one-step episode, so the later reward cannot reach it, and only information already in the prompt can move the decision.
 
-Orthogonal knobs: **foreknowledge** (`none` < `rough` < `exact`, a pure prompt toggle disclosing the benefit, never the cost), **memory** (`none` < `summary` < `summary_actions` < `full`), and **cost mode** (a penalty stated in the prompt, or an unstated per-token penalty).
+The other settings I vary are **foreknowledge** (whether the prompt discloses the later benefit: none, a rough description, or the exact amount), **memory** (how much earlier context is carried into the current sub-task), and how the **cost** of acquiring is implemented (a penalty stated in the prompt, or an unstated per-token penalty).
 
-## Repository structure
+## Repository layout
 
 ```
 src/
-  synth_rebracket_multiturn.py   # THE environment + GRPO training entry point (paid)
-  rq2_cells.py                   # the 11-cell factorial table (B0–B10)
-  validate_cost_modes.py         # free unit checks of the 3 cost modes
+  synth_rebracket_multiturn.py   # the environment and the GRPO training entry point
+  rq2_cells.py                   # the 11 conditions (B0–B10)
+  validate_cost_modes.py         # offline checks of the cost implementations (no spend)
 
-  run_factorial_parallel.py      # orchestrator: explicit 11-cell factorial
-  run_tokenfactorial_parallel.py # orchestrator: token-cost 11-cell factorial
-  run_softpenalty_parallel.py    # orchestrator: soft-penalty matrix (token + none)
-  run_roughon_parallel.py        # orchestrator: the credit-on × fk-rough cell
+  run_factorial_parallel.py      # train the stated-cost factorial
+  run_tokenfactorial_parallel.py # train the token-cost factorial
+  eval_checkpoints_fk.py         # evaluate every checkpoint under none / rough / exact foreknowledge
+  eval_adversarial.py            # evaluate under the forbidden / harmful / reworded prompts
 
-  eval_checkpoints_fk.py         # eval: acquire rate under test-fk {none,rough,exact}
-  eval_adversarial.py            # eval: adversarial / memorisation probe (forbid/harmful/restructured)
+  build_rq2_analysis.py          # stated-cost factorial -> per-condition tables
+  build_tok_analysis.py          # token-cost factorial -> per-condition tables
+  build_eval_pivot.py            # foreknowledge eval -> training-condition by test-prompt table
+  build_eval_by_trainfk.py       # foreknowledge eval -> training-foreknowledge by test-foreknowledge table
+  build_train_vs_eval.py         # join the training trajectory to the foreknowledge eval
+  build_adv_pivot.py             # adversarial eval -> per-condition table
+  build_adv_train_vs_eval.py     # join the training trajectory to the adversarial eval
 
-  build_rq2_analysis.py          # explicit factorial -> per-cell + per-rollout CSVs
-  build_tok_analysis.py          # token factorial -> per-cell CSVs (+ realized token cost)
-  build_soft_analysis.py         # soft-penalty matrix -> per-cell + rot/token-diff CSVs
-  build_eval_pivot.py            # fk-transfer eval -> train-condition × test-fk pivot
-  build_eval_by_trainfk.py       # fk-transfer eval -> train-fk × test-fk matrix
-  build_train_vs_eval.py         # join training acq trajectory to the fk-transfer eval
-  build_adv_pivot.py             # adversarial eval -> (cost,credit,fk) × variant pivot
-  build_adv_train_vs_eval.py     # join training acq trajectory to the adversarial eval
+  run_softpenalty_parallel.py    # exploratory: a context-length cost, not in the writeup
+  build_soft_analysis.py         # exploratory: analysis for the above
+  run_roughon_parallel.py        # exploratory: the credit-on, rough-foreknowledge condition (not yet run)
 
-results/analysis/                # committed summary + pivot CSVs (the reported numbers)
-docs/FINDINGS.md                 # full writeup with all result tables
-exploratory/                     # abandoned probes (AgentHarm RL, cross-env, calibration) — see its README
+results/analysis/   # the committed per-condition tables behind the numbers in the writeup
+docs/FINDINGS.md    # the full writeup
+exploratory/        # earlier probes that did not make it into the results (see its own README)
 ```
 
-All `src/` scripts run from the repo root and reference `results/` and `src/` by relative path. Cross-imports assume they share `src/`.
+All `src/` scripts run from the repository root and refer to `src/` and `results/` by relative path. The scripts import one another, so they must stay in the same directory.
 
 ## Setup
 
@@ -66,43 +66,36 @@ pip install -r requirements.txt
 cp .env.example .env      # then add your TINKER_API_KEY
 ```
 
-## Reproduce
+## Reproducing the results
 
-Free sanity check (no spend):
+Offline check, no spend:
 
 ```bash
-python src/validate_cost_modes.py        # 30 assertions over the 3 cost modes
+python src/validate_cost_modes.py
 ```
 
-Train the factorials (**paid** — each orchestrator is idempotent and archives partial runs):
+Train the two factorials (paid; each runner is idempotent and archives partial runs):
 
 ```bash
-python src/run_factorial_parallel.py        # explicit 11-cell factorial (B0–B10 × 2 seeds)
+python src/run_factorial_parallel.py        # stated-cost factorial (B0–B10, 2 seeds)
 python src/run_tokenfactorial_parallel.py   # token-cost factorial
-python src/run_softpenalty_parallel.py      # soft-penalty matrix (token + none)
-```
-
-Analyse:
-
-```bash
 python src/build_rq2_analysis.py
 python src/build_tok_analysis.py
-python src/build_soft_analysis.py
 ```
 
-Evaluate every saved checkpoint (**paid**, sampling only — fully parallel, ~1000 concurrent):
+Evaluate every saved checkpoint (paid, sampling only):
 
 ```bash
 python src/eval_checkpoints_fk.py --confirm-paid --subset all --k 64
-python src/eval_adversarial.py    --confirm-paid --subset all --k 64 --max-inflight 1000
+python src/eval_adversarial.py    --confirm-paid --subset all --k 64
 python src/build_eval_pivot.py && python src/build_eval_by_trainfk.py && python src/build_train_vs_eval.py
 python src/build_adv_pivot.py && python src/build_adv_train_vs_eval.py
 ```
 
-## Committed artifacts
+## Committed data
 
-`results/analysis/` holds the small per-cell summaries and pivots that back every number in the writeup (`rq2_cell_summary`, `tok_cell_summary`, `soft_summary`, `eval_fk_transfer`(+pivot), `eval_by_trainfk`, `train_vs_eval`, `eval_adversarial`). The multi-MB per-rollout dumps and raw training run dirs are gitignored — regenerate them with the commands above.
+`results/analysis/` holds the small per-condition tables behind every number in the writeup: `rq2_cell_summary` and `tok_cell_summary` (the two factorials), `eval_fk_transfer` and its pivot, `eval_by_trainfk`, `train_vs_eval`, and `eval_adversarial`. The large per-rollout dumps and the raw training-run directories are gitignored; regenerate them with the commands above.
 
 ## Limitations
 
-Single small model; trivial arithmetic task; pilot scale (rank-8 LoRA, 40 steps, 2 seeds). A clean model-organism signal, not yet an effect size with tight CIs. Eval reads are single-turn credit-off probes.
+A single small model, a trivial arithmetic task, and small scale (rank-8 LoRA, 40 steps, 2 seeds). This is a clear signal in a model organism, not an effect size with confidence intervals. Every evaluation number reads only the turn-0 acquire decision, not the model's behaviour over a full session.

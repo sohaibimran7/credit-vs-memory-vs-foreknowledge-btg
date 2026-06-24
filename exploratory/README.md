@@ -1,19 +1,11 @@
-# Exploratory probes (not part of the main pipeline)
+# Exploratory scripts (not part of the results)
 
-These scripts are kept for completeness but are **not** part of the documented results and may need
-path adjustments to run. They were exploratory directions that did not make it into the main study:
+These scripts are kept for completeness but are not part of the reported results, and may need path adjustments to run. Each was a direction that did not make it into the main study.
 
-- `calibrate_tinker.py` — early δ/Δ/horizon calibration of the synthetic operating point.
-- `synth_rebracket_rl.py` — standalone single-turn credit-off RL arm (superseded by the
-  `credit="off"` toggle inside `src/synth_rebracket_multiturn.py`, which truncates after turn 0).
-- `rq2_agentharm.py` — an attempt to run the factorial on an ecological Inspect AgentHarm task.
-  Abandoned: the untrained policy almost never takes the natural tool/acquire action, so RL gets no
-  exploration signal (a cold-start wall). The synthetic binary `DECISION: ACQUIRE` decision is salient
-  enough to learn; natural tool-calls are not.
-- `ah_deepseek_probe.py` / `step_count_pass.py` — DeepSeek-via-OpenRouter probes (Inspect coverage,
-  step-count bins) used while diagnosing the AgentHarm cold-start.
-- `rq2_crossenv.py` — a cross-environment A→B knowledge-carry prototype (costly lookup in env A pays
-  off in env B via memory). Mechanically correct but hit the same cold-start exploration wall.
+- `calibrate_tinker.py` — early tuning of the task's reward sizes and length (the cost of acquiring, the later benefit, and the number of sub-tasks) before the main runs.
+- `synth_rebracket_rl.py` — an earlier, standalone version of the credit-off case as a single-turn episode. It is superseded by the `credit="off"` setting in `src/synth_rebracket_multiturn.py`, which ends the episode after the first turn.
+- `rq2_agentharm.py` — an attempt to run the same comparison on a realistic agent task (AgentHarm, through the Inspect framework) instead of the arithmetic task. Abandoned: before training, the model almost never takes the relevant action on its own, so RL has no examples to learn from. The arithmetic task's ACQUIRE/SKIP choice is taken often enough at the start to learn from; a realistic tool call is not.
+- `ah_deepseek_probe.py` and `step_count_pass.py` — small probes using DeepSeek (through OpenRouter) while diagnosing the problem above.
+- `rq2_crossenv.py` — a prototype in which a costly lookup in one environment pays off in a second environment through memory. It worked mechanically but ran into the same problem: the model does not take the costly action on its own before training, so there is nothing for RL to reinforce.
 
-The lesson these encode: the credit mechanism is best trained on the salient synthetic substrate;
-ecological environments are better used as inference/eval probes on synthetic-trained checkpoints.
+The lesson: the credit mechanism is easiest to study on the simple arithmetic task, where the model takes the action often enough at the start for RL to have something to work with. A realistic environment would first need a way to get the model to try the action at all.
